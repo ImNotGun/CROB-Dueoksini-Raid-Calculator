@@ -284,8 +284,8 @@ if st.button("🚀 계산하기", type="primary"):
 
         # 4. 클리어 경계선 판정 (스많떨 ON: 9900 / OFF: 8700)
         st.markdown("### 🎯 클리어 여부 판정 (잠정)")
-        st.caption("기존 사마귀 기준값을 유지한 결과이며 두억시니 실측 검증 전입니다.")
-        base_threshold = 9900.0 if energy_drop_on else 8700.0
+        st.caption("748레벨 실측 클리어 데이터를 기반으로 보정한 결과입니다.")
+        base_threshold = 11425.0 if energy_drop_on else 10040.0
         threshold = base_threshold * (1.18 if energy_gain_18_on else 1.0)
         st.caption(f"최종 유효 에너지 총량: {threshold:,.0f}")
         
