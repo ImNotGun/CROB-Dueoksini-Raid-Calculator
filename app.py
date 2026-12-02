@@ -204,6 +204,7 @@ with col1:
 with col2:
     game_speed_pct = st.number_input("게임속도 증가 (%)", value=0.0, step=1.0)
     energy_drop_on = st.checkbox("⚡ 스킬 에너지 많이 떨어짐 (스많떨)", value=False)
+    energy_gain_18_on = st.checkbox("스킬 에너지 획득량 18% 증가", value=False)
 
 # 약점 색상 및 추가 옵션
 st.markdown("##### 보스 약점 및 색상별 옵션")
@@ -284,7 +285,9 @@ if st.button("🚀 계산하기", type="primary"):
         # 4. 클리어 경계선 판정 (스많떨 ON: 9900 / OFF: 8700)
         st.markdown("### 🎯 클리어 여부 판정 (잠정)")
         st.caption("기존 사마귀 기준값을 유지한 결과이며 두억시니 실측 검증 전입니다.")
-        threshold = 7960.0 if energy_drop_on else 7000.0
+        base_threshold = 9900.0 if energy_drop_on else 8700.0
+        threshold = base_threshold * (1.18 if energy_gain_18_on else 1.0)
+        st.caption(f"최종 유효 에너지 총량: {threshold:,.0f}")
         
         if clear_judge_value < threshold:
             margin = ((threshold - clear_judge_value) / threshold) * 100
@@ -304,7 +307,7 @@ st.markdown(
     """
     <div style="text-align: center; color: #888888; font-size: 12px; margin-top: 20px;">
 
-        현재 에획증에 매우 큰 문제가 있습니다... 게임속도도 너무 가중치를 강하게 준것 같네요
+        본 사이트에서의 계산은 임시적인 데이터를 바탕으로 계산하는 것이라, 오차가 클 수 있습니다.
     </div>
     """,
     unsafe_allow_html=True
