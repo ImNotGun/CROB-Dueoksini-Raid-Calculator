@@ -9,6 +9,9 @@ from typing import Dict, List, Optional
 # 1. 캐릭터 DB 및 기본 정의
 # ============================
 COLOR_MATCH_BONUS = 0.30
+CRIT_STONE_ALPHA = 0.529
+ENERGY_BASE_OFF = 10090.0
+ENERGY_BASE_ON = 12395.0
 
 @dataclass(frozen=True)
 class Character:
@@ -44,7 +47,7 @@ class Character:
         if self.crit_rate <= 0:
             return base * dmg_mult
 
-        crit_mult = 1.0 + self.crit_bonus + lepain_crit_buff_total + stone_crit_buff
+        crit_mult = 1.0 + self.crit_bonus + lepain_crit_buff_total + stone_crit_buff * CRIT_STONE_ALPHA
         expected_mult = (1.0 - self.crit_rate) + self.crit_rate * crit_mult
         return base * expected_mult * dmg_mult
 
@@ -137,6 +140,7 @@ BOSS_HP_OBSERVED = {
     701: 12_099_999_744, 702: 12_220_201_984, 703: 12_340_404_224,
     704: 12_460_605_440, 705: 12_580_807_680, 710: 13_181_817_856,
     720: 14_383_838_208, 730: 15_585_858_560, 746: 17_509_091_328,
+    748: 17_749_495_808,
 }
 
 # (시작 레벨, 종료 레벨, 시작 체력, 종료 체력)
@@ -243,7 +247,7 @@ if hp_source.startswith("추정"):
     st.warning("해당 구간의 실제 체력 공식은 아직 확인되지 않았습니다. 여유·부족률도 추정치입니다.")
 manual_hp = st.checkbox("보스 체력 직접 입력 (실제 체력으로 보정)", value=False)
 boss_hp = st.number_input("🎯 실제 보스 체력", min_value=1, value=auto_hp, step=1, key=f"manual_hp_{boss_level}") if manual_hp else auto_hp
-st.caption("클리어 판정에는 아래 체력을 사용합니다. 기존 8,700 / 9,900 경계값은 두억시니에서 아직 검증되지 않았습니다.")
+st.caption("클리어 판정에는 아래 체력을 사용합니다. 두억시니 698 / 716 / 748레벨 사례 기반 임시 보정값을 사용합니다.")
 st.write(f"판정용 체력: **{boss_hp:,}**")
 
 if st.button("🚀 계산하기", type="primary"):
@@ -282,10 +286,10 @@ if st.button("🚀 계산하기", type="primary"):
         m2.metric("기본 딜효율 (P)", f"{total_dmg_per_mp_sum:,.2f}")
         m3.metric("게임속도 적용 딜효율", f"{effective_dps_efficiency:,.2f}")
 
-        # 4. 클리어 경계선 판정 (스많떨 ON: 9900 / OFF: 8700)
+        # 4. 클리어 경계선 판정 (698/748레벨 사례 기반 임시 보정)
         st.markdown("### 🎯 클리어 여부 판정 (잠정)")
-        st.caption("748레벨 실측 클리어 데이터를 기반으로 보정한 결과입니다.")
-        base_threshold = 11425.0 if energy_drop_on else 9946.0
+        st.caption("698·716(공통 피해 95%)·748레벨 사례로 에너지 및 소환석 치명타 계수를 공동 보정한 잠정 결과입니다.")
+        base_threshold = ENERGY_BASE_ON if energy_drop_on else ENERGY_BASE_OFF
         threshold = base_threshold * (1.18 if energy_gain_18_on else 1.0)
         st.caption(f"최종 유효 에너지 총량: {threshold:,.0f}")
         
@@ -307,7 +311,7 @@ st.markdown(
     """
     <div style="text-align: center; color: #888888; font-size: 12px; margin-top: 20px;">
 
-        본 사이트에서의 계산은 임시적인 데이터를 바탕으로 계산하는 것이라, 오차가 클 수 있습니다.
+        현재 에획증에 매우 큰 문제가 있습니다... 게임속도도 너무 가중치를 강하게 준것 같네요
     </div>
     """,
     unsafe_allow_html=True
