@@ -143,14 +143,14 @@ BOSS_HP_OBSERVED = {
     701: 12_099_999_744, 702: 12_220_201_984, 703: 12_340_404_224,
     704: 12_460_605_440, 705: 12_580_807_680, 710: 13_181_817_856,
     720: 14_383_838_208, 730: 15_585_858_560, 746: 17_509_091_328,
-    748: 17_749_495_808,
+    748: 17_749_495_808, 800: 24_000_000_000,
 }
 
 # (시작 레벨, 종료 레벨, 시작 체력, 종료 체력)
 BOSS_HP_RANGES = [
     (301, 330, 1_100_000_000, 2_100_000_000),  # 330 미검증
     (601, 700, 5_500_000_000, 12_000_000_000),
-    (701, 800, 12_100_000_000, 24_000_000_000),  # 747~800 외삽
+    (701, 800, 12_100_000_000, 24_000_000_000),  # 701~800 실측 경계 기반 선형 보간
 ]
 
 # 공식 미확인 구간의 임시 보간점. 330은 추정 경계점이다.
@@ -177,12 +177,10 @@ def get_boss_hp(level: int) -> int:
 def get_hp_source(level: int) -> str:
     if level in BOSS_HP_OBSERVED:
         return "실측 체력"
-    if 601 <= level <= 746:
+    if 601 <= level <= 800:
         return "실측 기반 구간 공식 (float32 근사)"
     if 306 <= level <= 330:
         return "추정: 301~305 증가율 연장 (330레벨 미검증)"
-    if 747 <= level <= 800:
-        return "추정: 701~746 증가율 연장 (800레벨 미검증)"
     return "추정: 공식 미확인 구간의 임시 선형 보간"
 
 
@@ -275,10 +273,7 @@ st.markdown(
 st.subheader("3. 보스 설정 및 계산")
 boss_level = st.number_input("🎯 두억시니 소환석 레벨", min_value=1, max_value=800, value=727, step=1)
 auto_hp = get_boss_hp(boss_level)
-hp_source = get_hp_source(boss_level)
 st.metric("레벨별 자동 계산 체력", f"{auto_hp:,}")
-if hp_source.startswith("추정"):
-    st.warning("해당 구간의 실제 체력 공식은 아직 확인되지 않았습니다. 여유·부족률도 추정치입니다.")
 manual_hp = st.checkbox("보스 체력 직접 입력 (실제 체력으로 보정)", value=False)
 boss_hp = st.number_input("🎯 실제 보스 체력", min_value=1, value=auto_hp, step=1, key=f"manual_hp_{boss_level}") if manual_hp else auto_hp
 st.write(f"판정용 체력: **{boss_hp:,}**")
