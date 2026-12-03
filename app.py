@@ -268,8 +268,8 @@ for idx, col in enumerate([col_c1, col_c2, col_c3]):
         # + 입력 시 증가(MP감소)하도록 부호 변환 (-e_pct)
         if e_pct != 0: energy_decrease[c_name] = -e_pct / 100.0
 
-st.markdown('<div style="height: 12px;"></div>', unsafe_allow_html=True)
-st.caption("에너지 감소일 시 '-10'과 같이 -를 같이 기입")
+st.markdown('<div style="height: 6px;"></div>', unsafe_allow_html=True)
+st.caption("피해/에너지 감소일 시 '-10'과 같이 -를 숫자와 같이 기입")
 
 st.divider()
 
@@ -279,12 +279,10 @@ boss_level = st.number_input("🎯 두억시니 소환석 레벨", min_value=1, 
 auto_hp = get_boss_hp(boss_level)
 hp_source = get_hp_source(boss_level)
 st.metric("레벨별 자동 계산 체력", f"{auto_hp:,}")
-st.caption(f"{auto_hp / 100_000_000:,.6f}억 · {hp_source}")
 if hp_source.startswith("추정"):
     st.warning("해당 구간의 실제 체력 공식은 아직 확인되지 않았습니다. 여유·부족률도 추정치입니다.")
 manual_hp = st.checkbox("보스 체력 직접 입력 (실제 체력으로 보정)", value=False)
 boss_hp = st.number_input("🎯 실제 보스 체력", min_value=1, value=auto_hp, step=1, key=f"manual_hp_{boss_level}") if manual_hp else auto_hp
-st.caption("클리어 판정에는 아래 체력을 사용합니다. 판정식: (보스 체력 × 5 / 3) / 최종 딜효율.")
 st.write(f"판정용 체력: **{boss_hp:,}**")
 
 if st.button("🚀 계산하기", type="primary"):
