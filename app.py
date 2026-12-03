@@ -269,9 +269,11 @@ for idx, col in enumerate([col_c1, col_c2, col_c3]):
         if e_pct != 0: energy_decrease[c_name] = -e_pct / 100.0
 
 st.markdown('<div style="height: 6px;"></div>', unsafe_allow_html=True)
-st.caption("피해/에너지 감소일 시 '-10'과 같이 -를 숫자와 같이 기입")
-
-st.divider()
+st.markdown(
+    """<div style="margin:0; color:gray; font-size:0.875rem;">피해/에너지 감소일 시 '-10'과 같이 -를 숫자와 같이 기입</div>
+    <hr style="margin: 10px 0 0; border: 0; border-top: 1px solid rgba(128,128,128,0.3);">""",
+    unsafe_allow_html=True,
+)
 
 # 3. 보스 설정 (맨 밑 배치)
 st.subheader("3. 보스 설정 및 계산")
