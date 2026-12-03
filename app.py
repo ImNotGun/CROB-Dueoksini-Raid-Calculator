@@ -194,7 +194,31 @@ st.title("🧮 두억시니 레이드 계산기")
 
 # 1. 파티 구성
 st.subheader("1. 파티 구성")
-party_text = st.text_input("파티 입력 (예: 비트 3 레판 1 / 스네 4 캡아 1)", value="비트 3 레판 1")
+selected_cookies = st.multiselect(
+    "공격 쿠키 선택 (클릭하여 목록 열기)",
+    options=list(CHARACTER_DB),
+    default=["비트", "레판"],
+    key="selected_attack_cookies",
+)
+
+party_counts: Dict[str, int] = {}
+if selected_cookies:
+    for i in range(0, len(selected_cookies), 2):
+        cols = st.columns(2)
+        for col, name in zip(cols, selected_cookies[i:i + 2]):
+            with col:
+                party_counts[name] = st.number_input(
+                    f"{name} 수량",
+                    min_value=1,
+                    value=3 if name == "비트" else 1,
+                    step=1,
+                    key=f"attack_count_{name}",
+                )
+    st.caption("선택한 조합: " + " · ".join(
+        f"{name} {count}" for name, count in party_counts.items()
+    ) + f" (공격 스킬 총 {sum(party_counts.values())}개)")
+else:
+    st.info("공격 쿠키를 한 종류 이상 선택하세요.")
 
 st.caption("연금술사 2개 기본 편성 가정 (별도 피해 계산 없음)")
 col_p1, col_p2 = st.columns(2)
@@ -257,7 +281,13 @@ st.write(f"판정용 체력: **{boss_hp:,}**")
 
 if st.button("🚀 계산하기", type="primary"):
     try:
-        party = build_party_from_text(party_text)
+        party = [
+            CHARACTER_DB[name]
+            for name, count in party_counts.items()
+            for _ in range(count)
+        ]
+        if not party:
+            raise ValueError("공격 쿠키를 한 종류 이상 선택하세요.")
         
         # 석류(+30%), 공주(+12%) 보너스 합산
         total_common_buff_pct = common_buff_pct
