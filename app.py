@@ -10,8 +10,11 @@ from typing import Dict, List, Optional
 # ============================
 COLOR_MATCH_BONUS = 0.30
 CRIT_STONE_ALPHA = 0.529
+
 ENERGY_BASE_OFF = 10090.0
 ENERGY_BASE_ON = 12395.0
+
+SCORE_DOUBLE_ALPHA = 0.0803
 
 @dataclass(frozen=True)
 class Character:
@@ -209,6 +212,10 @@ with col2:
     game_speed_pct = st.number_input("게임속도 증가 (%)", value=0.0, step=1.0)
     energy_drop_on = st.checkbox("⚡ 스킬 에너지 많이 떨어짐 (스많떨)", value=False)
     energy_gain_18_on = st.checkbox("스킬 에너지 획득량 18% 증가", value=False)
+    score_double_on = st.checkbox(
+        "모든 점수 2배",
+        value=False
+    )
 
 # 약점 색상 및 추가 옵션
 st.markdown("##### 보스 약점 및 색상별 옵션")
@@ -289,8 +296,18 @@ if st.button("🚀 계산하기", type="primary"):
         # 4. 클리어 경계선 판정 (698/748레벨 사례 기반 임시 보정)
         st.markdown("### 🎯 클리어 여부 판정 (잠정)")
         st.caption("698·716(공통 피해 95%)·748레벨 사례로 에너지 및 소환석 치명타 계수를 공동 보정한 잠정 결과입니다.")
-        base_threshold = ENERGY_BASE_ON if energy_drop_on else ENERGY_BASE_OFF
-        threshold = base_threshold * (1.18 if energy_gain_18_on else 1.0)
+        base_threshold = (
+            ENERGY_BASE_ON if energy_drop_on
+            else ENERGY_BASE_OFF
+        )
+        
+        threshold = base_threshold * (
+            1.18 if energy_gain_18_on else 1.0
+        )
+        
+        if score_double_on:
+            threshold *= 1.0 + SCORE_DOUBLE_ALPHA
+            
         st.caption(f"최종 유효 에너지 총량: {threshold:,.0f}")
         
         if clear_judge_value < threshold:
