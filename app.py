@@ -239,6 +239,10 @@ with col2:
     energy_gain_18_on = st.checkbox("스킬 에너지 획득량 18% 증가", value=False)
     score_double_on = st.checkbox("모든 점수 2배", value=False, help="732레벨 실측 기반 임시 유효 에너지 +8.03% 보정 (피해량 2배 아님)")
 
+# 소환석 옵션 입력 안내
+st.markdown('<div style="height: 16px;"></div>', unsafe_allow_html=True)
+st.caption("공통 피해 증가에는 '직업별 피해 증가', '쿠키가 주는 피해', '40초마다 25초동안 방어력 감소'에 해당하는 수치를 합산하여 기입")
+
 # 약점 색상 및 추가 옵션
 st.markdown("##### 보스 약점 및 색상별 옵션")
 selected_weakness_colors = st.multiselect(
@@ -250,6 +254,7 @@ selected_weakness_colors = st.multiselect(
 
 col_c1, col_c2, col_c3 = st.columns(3)
 colors = ["빨강", "노랑", "파랑"]
+color_icons = {"빨강": "🔴", "노랑": "🟡", "파랑": "🔵"}
 weakness_bonus = {}
 energy_decrease = {}
 
@@ -257,8 +262,8 @@ for idx, col in enumerate([col_c1, col_c2, col_c3]):
     c_name = colors[idx]
     with col:
         st.caption(f"**{c_name}**")
-        w_pct = st.number_input(f"{c_name} 추가 피해(%)", value=0.0, key=f"w_{c_name}")
-        e_pct = st.number_input(f"{c_name} 에너지 증감(%) (+:증가, -:감소)", value=0.0, key=f"e_{c_name}")
+        w_pct = st.number_input(f"{color_icons[c_name]} {c_name} 추가 피해(%)", value=0.0, key=f"w_{c_name}")
+        e_pct = st.number_input(f"{color_icons[c_name]} {c_name} 에너지 증감(%) (+:증가, -:감소)", value=0.0, key=f"e_{c_name}")
         if w_pct != 0: weakness_bonus[c_name] = w_pct / 100.0
         # + 입력 시 증가(MP감소)하도록 부호 변환 (-e_pct)
         if e_pct != 0: energy_decrease[c_name] = -e_pct / 100.0
