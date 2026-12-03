@@ -9,12 +9,12 @@ from typing import Dict, List, Optional
 # 1. 캐릭터 DB 및 기본 정의
 # ============================
 COLOR_MATCH_BONUS = 0.30
-CRIT_STONE_ALPHA = 0.529
-
-ENERGY_BASE_OFF = 10090.0
-ENERGY_BASE_ON = 12395.0
-
-SCORE_DOUBLE_ALPHA = 0.0803
+HP_JUDGE_MULT = 5.0 / 3.0
+ENERGY_GAIN_MULT = 1.18
+# 두 기준값 모두 스에획 18% 적용 상태 기준
+ENERGY_BASE_OFF = 18365.0
+ENERGY_BASE_ON = 22300.0
+SCORE_DOUBLE_ALPHA = 0.0803  # 732레벨 한계 클리어로 역산한 임시 유효 에너지 증가율
 
 @dataclass(frozen=True)
 class Character:
@@ -50,7 +50,7 @@ class Character:
         if self.crit_rate <= 0:
             return base * dmg_mult
 
-        crit_mult = 1.0 + self.crit_bonus + lepain_crit_buff_total + stone_crit_buff * CRIT_STONE_ALPHA
+        crit_mult = 1.0 + self.crit_bonus + lepain_crit_buff_total + stone_crit_buff
         expected_mult = (1.0 - self.crit_rate) + self.crit_rate * crit_mult
         return base * expected_mult * dmg_mult
 
@@ -196,6 +196,7 @@ st.title("🧮 두억시니 레이드 계산기")
 st.subheader("1. 파티 구성")
 party_text = st.text_input("파티 입력 (예: 비트 3 레판 1 / 스네 4 캡아 1)", value="비트 3 레판 1")
 
+st.caption("연금술사 2개 기본 편성 가정 (별도 피해 계산 없음)")
 col_p1, col_p2 = st.columns(2)
 with col_p1:
     pomegranate_on = st.checkbox("석류 (피해 증가 +30%)", value=True)
@@ -212,10 +213,7 @@ with col2:
     game_speed_pct = st.number_input("게임속도 증가 (%)", value=0.0, step=1.0)
     energy_drop_on = st.checkbox("⚡ 스킬 에너지 많이 떨어짐 (스많떨)", value=False)
     energy_gain_18_on = st.checkbox("스킬 에너지 획득량 18% 증가", value=False)
-    score_double_on = st.checkbox(
-        "모든 점수 2배",
-        value=False
-    )
+    score_double_on = st.checkbox("모든 점수 2배", value=False, help="732레벨 실측 기반 임시 유효 에너지 +8.03% 보정 (피해량 2배 아님)")
 
 # 약점 색상 및 추가 옵션
 st.markdown("##### 보스 약점 및 색상별 옵션")
@@ -254,7 +252,7 @@ if hp_source.startswith("추정"):
     st.warning("해당 구간의 실제 체력 공식은 아직 확인되지 않았습니다. 여유·부족률도 추정치입니다.")
 manual_hp = st.checkbox("보스 체력 직접 입력 (실제 체력으로 보정)", value=False)
 boss_hp = st.number_input("🎯 실제 보스 체력", min_value=1, value=auto_hp, step=1, key=f"manual_hp_{boss_level}") if manual_hp else auto_hp
-st.caption("클리어 판정에는 아래 체력을 사용합니다. 두억시니 698 / 716 / 748레벨 사례 기반 임시 보정값을 사용합니다.")
+st.caption("클리어 판정에는 아래 체력을 사용합니다. 판정식: (보스 체력 × 5 / 3) / 최종 딜효율.")
 st.write(f"판정용 체력: **{boss_hp:,}**")
 
 if st.button("🚀 계산하기", type="primary"):
@@ -281,9 +279,11 @@ if st.button("🚀 계산하기", type="primary"):
         # 2. 게임속도 반영한 최종 딜효율 계산
         game_speed_mult = 1.0 + (game_speed_pct / 100.0)
         effective_dps_efficiency = total_dmg_per_mp_sum * game_speed_mult
+        if effective_dps_efficiency <= 0:
+            raise ValueError("딜효율이 양수가 되도록 파티와 옵션을 입력하세요.")
         
-        # 3. 보스체력 / (딜효율 * 게임속도) 수치 계산
-        clear_judge_value = boss_hp / effective_dps_efficiency if effective_dps_efficiency > 0 else float("inf")
+        # 3. 사용자 지정 판정식: (보스체력 × 5 / 3) / 딜효율
+        clear_judge_value = boss_hp * HP_JUDGE_MULT / effective_dps_efficiency
         
         st.divider()
         st.markdown("### 📊 계산 결과")
@@ -293,30 +293,22 @@ if st.button("🚀 계산하기", type="primary"):
         m2.metric("기본 딜효율 (P)", f"{total_dmg_per_mp_sum:,.2f}")
         m3.metric("게임속도 적용 딜효율", f"{effective_dps_efficiency:,.2f}")
 
-        # 4. 클리어 경계선 판정 (698/748레벨 사례 기반 임시 보정)
-        st.markdown("### 🎯 클리어 여부 판정 (잠정)")
-        st.caption("698·716(공통 피해 95%)·748레벨 사례로 에너지 및 소환석 치명타 계수를 공동 보정한 잠정 결과입니다.")
-        base_threshold = (
-            ENERGY_BASE_ON if energy_drop_on
-            else ENERGY_BASE_OFF
-        )
-        
-        threshold = base_threshold * (
-            1.18 if energy_gain_18_on else 1.0
-        )
-        
+        # 4. 사용자 지정 판정 기준 (스에획 18% 포함)
+        st.markdown("### 🎯 클리어 여부 판정")
+        base_threshold = ENERGY_BASE_ON if energy_drop_on else ENERGY_BASE_OFF
+        threshold = base_threshold if energy_gain_18_on else base_threshold / ENERGY_GAIN_MULT
         if score_double_on:
             threshold *= 1.0 + SCORE_DOUBLE_ALPHA
-            
-        st.caption(f"최종 유효 에너지 총량: {threshold:,.0f}")
-        
-        if clear_judge_value < threshold:
-            margin = ((threshold - clear_judge_value) / threshold) * 100
+        c1, c2 = st.columns(2)
+        c1.metric("필요 에너지 판정값", f"{clear_judge_value:,.2f}")
+        c2.metric("사용 가능 에너지 판정 기준", f"{threshold:,.2f}")
+        st.caption("5배 환산 판정값이며 실제 스킬별 3페이즈 에너지의 직접 측정값은 아닙니다.")
+        margin = (1.0 - clear_judge_value / threshold) * 100
+        if margin >= 0:
             st.success(f"✅ **클리어 가능!** (**{margin:.1f}%** 여유)")
         else:
-            margin = ((clear_judge_value - threshold) / threshold) * 100
-            st.error(f"❌ **클리어 어려움** (**{margin:.1f}%** 부족)")
-        
+            st.error(f"❌ **클리어 어려움** (**{abs(margin):.1f}%** 부족)")
+
     except Exception as e:
         st.error(f"계산 중 오류가 발생했습니다: {e}")
 
@@ -328,7 +320,7 @@ st.markdown(
     """
     <div style="text-align: center; color: #888888; font-size: 12px; margin-top: 20px;">
 
-        현재 에획증에 매우 큰 문제가 있습니다... 게임속도도 너무 가중치를 강하게 준것 같네요
+        스에획 18% 포함 기준: 스많떨 ON 22,300 / OFF 18,365 · 점수 2배 및 게임속도 효과는 잠정 모델입니다.
     </div>
     """,
     unsafe_allow_html=True
