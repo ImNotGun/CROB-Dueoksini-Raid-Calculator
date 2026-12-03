@@ -345,17 +345,3 @@ if st.button("🚀 계산하기", type="primary"):
 
     except Exception as e:
         st.error(f"계산 중 오류가 발생했습니다: {e}")
-
-# ============================
-# 맨 밑 하단 옅은 문구
-# ============================
-st.markdown("---")
-st.markdown(
-    """
-    <div style="text-align: center; color: #888888; font-size: 12px; margin-top: 20px;">
-
-        스에획 18% 포함 기준: 스많떨 ON 22,300 / OFF 18,365 · 점수 2배 및 게임속도 효과는 잠정 모델입니다.
-    </div>
-    """,
-    unsafe_allow_html=True
-)
