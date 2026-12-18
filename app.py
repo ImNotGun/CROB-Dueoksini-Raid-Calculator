@@ -13,7 +13,7 @@ HP_JUDGE_MULT = 5.0 / 3.0
 ENERGY_GAIN_MULT = 1.18
 # 두 기준값 모두 스에획 18% 적용 상태 기준
 ENERGY_BASE_OFF = 18365.0
-ENERGY_BASE_ON = 22300.0
+ENERGY_BASE_ON = 21,321.25
 SCORE_DOUBLE_ALPHA = 0.0803  # 732레벨 한계 클리어로 역산한 임시 유효 에너지 증가율
 
 @dataclass(frozen=True)
